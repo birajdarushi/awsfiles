@@ -1,0 +1,359 @@
+<title>iPhone Inspection Sheet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
+/* Layout: one scroll, sticky verdict bar on top, sections in the order you work through them at the handover: battery math, Mac readout, screen/audio tests, checklist, report. */
+:root{
+  --bg:#f1f4f2; --surface:#ffffff; --ink:#15201c; --muted:#58675f; --line:#d3dbd7;
+  --accent:#0b6e5f; --accent-ink:#ffffff; --ok:#1b7a38; --warn:#a85f00; --bad:#b3261e;
+  --okbg:#e3f3e8; --warnbg:#fbeed6; --badbg:#f9e0de;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1412; --surface:#171f1c; --ink:#e5ece8; --muted:#9aaba4; --line:#2a3631;
+  --accent:#3fc4ad; --accent-ink:#06201b; --ok:#62d283; --warn:#f0b04a; --bad:#ff7f76;
+  --okbg:#18301f; --warnbg:#35280f; --badbg:#3a1a18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1412; --surface:#171f1c; --ink:#e5ece8; --muted:#9aaba4; --line:#2a3631;
+  --accent:#3fc4ad; --accent-ink:#06201b; --ok:#62d283; --warn:#f0b04a; --bad:#ff7f76;
+  --okbg:#18301f; --warnbg:#35280f; --badbg:#3a1a18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:1.5rem;line-height:1.2;margin:20px 0 4px;text-wrap:balance}
+h2{font-size:1.1rem;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 16px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:16px}
+.bar-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.verdict{font-weight:700;padding:4px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
+.verdict.good{background:var(--okbg);color:var(--ok);border-color:transparent}
+.verdict.mid{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.verdict.stop{background:var(--badbg);color:var(--bad);border-color:transparent}
+.counts{font:12px var(--mono);color:var(--muted)}
+.prog{height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}
+.prog>i{display:block;height:100%;background:var(--accent);width:0}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
+section>p{margin:0 0 12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+input[type=number],select{font:16px var(--mono);padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;min-width:0}
+button{font:600 14px var(--sans);padding:10px 14px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.out{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.finding{padding:8px 10px;border-radius:6px;font-size:14px;border-left:4px solid var(--line);background:var(--bg)}
+.finding.ok{border-color:var(--ok);background:var(--okbg)}
+.finding.warn{border-color:var(--warn);background:var(--warnbg)}
+.finding.bad{border-color:var(--bad);background:var(--badbg)}
+.big{font:600 22px var(--mono);font-variant-numeric:tabular-nums}
+pre{margin:0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow-x:auto;font:12.5px/1.5 var(--mono)}
+.cmd{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.cmd small{color:var(--muted)}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600}
+.group-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:18px 0 6px}
+.item{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item .t{min-width:0}
+.item .t b{font-weight:600}
+.item .t small{display:block;color:var(--muted);margin-top:2px}
+.crit{font:700 10px var(--mono);letter-spacing:.06em;color:var(--bad);border:1px solid var(--bad);border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.seg{display:flex;gap:4px;align-self:start}
+.seg button{width:40px;padding:8px 0;font-size:15px}
+.seg button[aria-pressed=true].ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button[aria-pressed=true].warn{background:var(--warn);border-color:var(--warn);color:#fff}
+.seg button[aria-pressed=true].bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.note{grid-column:1/-1}
+.note input{width:100%;font:14px var(--sans);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.overlay{position:fixed;inset:0;z-index:100;touch-action:none;user-select:none;-webkit-user-select:none}
+.overlay[hidden]{display:none}
+.close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);z-index:2;background:#000;color:#fff;border:1px solid #fff;opacity:.85}
+.hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);text-align:center;font:600 13px var(--sans);mix-blend-mode:difference;color:#fff;pointer-events:none}
+#tgrid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(12,1fr);width:100%;height:100%;background:#111}
+#tgrid div{border:1px solid #333;background:#1b1b1b}
+#tgrid div.hit{background:#1db954}
+.sr{position:absolute;left:-9999px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
+@media (prefers-reduced-motion:no-preference){.prog>i{transition:width .25s}}
+</style>
+
+<div class="wrap">
+  <h1>iPhone Inspection Sheet</h1>
+  <p class="lede">Work top to bottom while the seller is with you. Open this page on the phone you are buying (screen and speaker tests), or on your own phone and use it as the sheet.</p>
+
+  <div class="bar" role="status" aria-live="polite">
+    <div class="bar-row"><span class="verdict" id="verdict">Not started</span><span class="counts" id="counts"></span></div>
+    <div class="prog"><i id="prog"></i></div>
+  </div>
+
+  <section id="battery">
+    <h2>1. Battery claim check</h2>
+    <p>The seller says "replaced, 100%". Enter what you read (Mac readout in section 2 gives the exact mAh figures).</p>
+    <div class="grid">
+      <label for="b-claim">Claimed / shown health %<input id="b-claim" type="number" inputmode="numeric" min="0" max="100" value="100"></label>
+      <label for="b-cyc">Cycle count<input id="b-cyc" type="number" inputmode="numeric" min="0" placeholder="e.g. 412"></label>
+      <label for="b-des">Design capacity (mAh)<input id="b-des" type="number" inputmode="numeric" placeholder="from Mac"></label>
+      <label for="b-full">Full charge capacity (mAh)<input id="b-full" type="number" inputmode="numeric" placeholder="from Mac"></label>
+      <label for="b-gen">Model generation
+        <select id="b-gen"><option value="500">iPhone 14 or older (80% at 500 cycles)</option><option value="1000">iPhone 15 or newer (80% at 1000 cycles)</option></select></label>
+      <label for="b-parts">Parts and Service History says
+        <select id="b-parts"><option value="">Not checked</option><option value="genuine">Genuine Apple Battery</option><option value="unknown">Unknown / non-genuine part</option><option value="none">No battery entry</option></select></label>
+    </div>
+    <div class="btns"><button class="primary" id="b-go">Check consistency</button></div>
+    <div class="out" id="b-out" aria-live="polite"></div>
+    <details><summary>Why cycles and health must agree</summary>
+      <p>Battery wear follows charge cycles. Apple designs the battery to keep 80% after 500 cycles (iPhone 14 and older) or 1000 (iPhone 15 and newer). An original battery with 400 cycles usually reads 85–92%. A new battery has near-zero cycles, whoever fitted it. So "100% health with 400 cycles" means either the cycle counter was not reset (a third-party battery that does not report properly), the health figure is not measured, or the number was edited. Genuine Apple replacements normally come with a fresh counter and a "Genuine Apple Battery" line in Parts and Service History.</p></details>
+  </section>
+
+  <section id="mac">
+    <h2>2. Read it from a Mac</h2>
+    <p>Connect with a cable, unlock the phone and tap Trust. These read the battery and identity data straight from the phone, not from what the seller says. Key names can differ slightly between iOS versions.</p>
+    <div class="cmd"><small>One-time install (needs <a href="https://brew.sh" target="_blank" rel="noopener">Homebrew</a>):</small><pre id="c1">brew install libimobiledevice</pre><div class="btns"><button data-copy="c1">Copy</button></div></div>
+    <div class="cmd"><small>Battery cycle count and capacity. Look for CycleCount, DesignCapacity, NominalChargeCapacity (or AppleRawMaxCapacity) and the battery Serial:</small><pre id="c2">idevicepair pair
+idevicediagnostics ioregentry AppleSmartBattery</pre><div class="btns"><button data-copy="c2">Copy</button></div></div>
+    <div class="cmd"><small>Identity: compare with the box, the SIM tray and the Settings screen. Check ActivationState is Activated and ModelNumber starts with M:</small><pre id="c3">ideviceinfo | grep -E "ProductType|ModelNumber|SerialNumber|InternationalMobileEquipmentIdentity|ActivationState|PasswordProtected|RegionInfo"</pre><div class="btns"><button data-copy="c3">Copy</button></div></div>
+    <details><summary>Prefer an app?</summary><p>coconutBattery and iMazing both show cycle count, design capacity and full charge capacity for a connected iPhone. Health = full charge ÷ design. Put the two numbers in section 1.</p></details>
+  </section>
+
+  <section id="tests">
+    <h2>3. Hands-on tests</h2>
+    <p>Run these on the phone you are buying. Camera, microphone and motion sensors are blocked inside shared pages, so test those in the Camera and Voice Memos apps (see the checklist).</p>
+    <div class="btns">
+      <button class="primary" id="t-color">Screen colors</button>
+      <button class="primary" id="t-touch">Touch grid</button>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button id="a-l">Speaker: left</button>
+      <button id="a-r">Speaker: right</button>
+      <button id="a-s">Speaker: sweep</button>
+      <button id="a-x">Stop</button>
+    </div>
+    <p style="margin:10px 0 0;font-size:13px">Sound off? Flip the silent switch to ring. Left and right sound from the bottom speaker and the earpiece only on some models, so judge crackle and volume, not stereo.</p>
+  </section>
+
+  <section id="list">
+    <h2>4. Checklist</h2>
+    <div class="legend"><span>✓ fine</span><span>! doubtful</span><span>✕ problem</span><span><span class="crit" style="margin:0">STOP</span> a ✕ here means do not buy</span></div>
+    <div id="items"></div>
+  </section>
+
+  <section id="report">
+    <h2>5. Report</h2>
+    <p>Copy the findings to send to the seller or to bargain with.</p>
+    <pre id="rep" style="white-space:pre-wrap"></pre>
+    <div class="btns"><button class="primary" id="rep-copy">Copy report</button><button id="reset">Clear everything</button></div>
+    <p id="reset-msg" style="margin:8px 0 0;font-size:13px" hidden>Tap Clear again to confirm.</p>
+  </section>
+</div>
+
+<div class="overlay" id="colorov" hidden>
+  <button class="close" id="colorx">Close</button>
+  <div class="hint" id="colorhint"></div>
+</div>
+<div class="overlay" id="touchov" hidden>
+  <button class="close" id="touchx">Close</button>
+  <div id="tgrid"></div>
+  <div class="hint" id="touchhint" style="color:#fff;mix-blend-mode:normal"></div>
+</div>
+
+<script>
+(function(){
+var GROUPS=[
+ {g:"Identity and locks",items:[
+  {id:"imei",c:1,t:"IMEI and serial in Settings > General > About match the box, the SIM tray and the seller's papers",w:"Dial *#06# to show the IMEI. A mismatch means swapped parts or a cloned device."},
+  {id:"block",c:1,t:"IMEI is not blocklisted or on finance",w:"Run it through a carrier or independent IMEI checker. A blocked phone stops working on networks later."},
+  {id:"fmi",c:1,t:"Phone erased in front of you, then set up without asking for the seller's Apple ID",w:"Settings > General > Transfer or Reset > Erase All Content and Settings. Activation Lock makes the phone a brick."},
+  {id:"mdm",c:1,t:"No Remote Management under Settings > General > VPN & Device Management",w:"A company or school profile can lock or wipe it."},
+  {id:"carrier",c:1,t:"About shows \"No SIM restrictions\", or the lock matches your carrier",w:""},
+  {id:"model",t:"Model number starts with M (new retail)",w:"N is a replacement unit, F refurbished, P personalised. Not a deal-breaker, but price it in."},
+  {id:"bill",t:"Seller has the box or receipt and the name matches the ID",w:""}
+ ]},
+ {g:"Battery and parts",items:[
+  {id:"parts",c:1,t:"Settings > General > About > Parts and Service History: battery, display and cameras all say Genuine",w:"An unknown battery contradicts \"battery replaced by Apple\" and often cannot report health."},
+  {id:"bsw",t:"Battery Health shows no Service or Unknown Part message",w:""},
+  {id:"bcalc",t:"Section 1 shows cycle count and health agree",w:"Mac readout is the real source."},
+  {id:"charge",t:"Charges normally by cable, and wirelessly or on MagSafe if the model supports it",w:"Try the cable both ways round."},
+  {id:"heat",t:"Stays cool during 5 minutes of charging and use",w:""}
+ ]},
+ {g:"Display and touch",items:[
+  {id:"px",t:"Screen colors test shows no dead pixels, tint, burn-in or dark spots",w:"Use the Screen colors button above."},
+  {id:"touch",t:"Touch grid fills completely, edges and corners included",w:""},
+  {id:"tt",t:"True Tone toggle exists under Settings > Display & Brightness",w:"A missing True Tone usually means a non-genuine screen."},
+  {id:"gap",t:"Display sits flush with the frame, no lifting or gaps",w:""}
+ ]},
+ {g:"Sound, camera, sensors",items:[
+  {id:"spk",t:"Speaker test is loud and clean with no crackle",w:""},
+  {id:"ear",t:"Earpiece is clear: play a voice memo with the phone at your ear",w:""},
+  {id:"mic",t:"Voice Memos: record near the bottom mic and again in a Camera video; playback is clear",w:"Records both bottom and top microphones."},
+  {id:"camb",t:"Camera app: every rear lens, zoom levels, flash, autofocus; photos sharp with no spots",w:"Tap through 0.5x, 1x and 2x or 3x lenses."},
+  {id:"camf",t:"Front camera and Portrait mode work",w:""},
+  {id:"ois",t:"Rear camera does not rattle or buzz when the phone is shaken gently",w:"A rattle points to a damaged stabiliser."},
+  {id:"fid",c:1,t:"Face ID or Touch ID can be set up and unlocks the phone",w:"A broken Face ID cannot be repaired by third parties."},
+  {id:"sens",t:"Auto-rotate, proximity (screen turns off in a call), flashlight and compass work",w:""},
+  {id:"hap",t:"Haptics feel normal, and the silent switch or Action button works",w:""},
+  {id:"btn",t:"Volume, power and mute buttons all click properly",w:""}
+ ]},
+ {g:"Network and body",items:[
+  {id:"sim",t:"Your own SIM: signal, a call and mobile data work",w:"Do this before paying."},
+  {id:"wifi",t:"Wi-Fi and Bluetooth connect and hold",w:""},
+  {id:"gps",t:"Maps places you accurately",w:""},
+  {id:"port",t:"Charging port is clean and the cable sits tight",w:""},
+  {id:"lci",c:1,t:"Liquid contact indicator in the SIM tray slot is not red or pink",w:"Use a torch. Red means liquid damage."},
+  {id:"frame",t:"No cracks, back glass lifting, bulging or stripped screws",w:"A bulging back suggests a swollen battery."}
+ ]}
+];
+var S={checks:{},notes:{},batt:null};
+try{var raw=localStorage.getItem("iphone-sheet-v1");if(raw){var p=JSON.parse(raw);if(p&&p.checks){S=p}}}catch(e){}
+function save(){try{localStorage.setItem("iphone-sheet-v1",JSON.stringify(S))}catch(e){}}
+var all=[];GROUPS.forEach(function(g){g.items.forEach(function(i){all.push(i)})});
+
+/* render checklist */
+var box=document.getElementById("items");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+GROUPS.forEach(function(g){
+  var h='<div class="group-title">'+esc(g.g)+'</div>';
+  g.items.forEach(function(i){
+    h+='<div class="item" data-id="'+i.id+'"><div class="t"><b>'+esc(i.t)+'</b>'+(i.c?'<span class="crit">STOP</span>':'')+(i.w?'<small>'+esc(i.w)+'</small>':'')+'</div>'+
+    '<div class="seg" role="group" aria-label="Result"><button class="ok" data-v="ok" aria-label="Fine">✓</button><button class="warn" data-v="warn" aria-label="Doubtful">!</button><button class="bad" data-v="bad" aria-label="Problem">✕</button></div>'+
+    '<div class="note"><input type="text" id="n-'+i.id+'" placeholder="Note (optional)" aria-label="Note"></div></div>';
+  });
+  box.insertAdjacentHTML("beforeend",h);
+});
+box.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-v]");if(!b)return;
+  var id=b.closest(".item").dataset.id,v=b.dataset.v;
+  if(S.checks[id]===v)delete S.checks[id];else S.checks[id]=v;
+  save();paint();
+});
+box.addEventListener("input",function(e){
+  if(e.target.matches(".note input")){S.notes[e.target.id.slice(2)]=e.target.value;save();report()}
+});
+function paint(){
+  all.forEach(function(i){
+    var row=box.querySelector('[data-id="'+i.id+'"]');
+    row.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",String(S.checks[i.id]===b.dataset.v))});
+    var n=row.querySelector(".note input");if(n&&n.value!==(S.notes[i.id]||""))n.value=S.notes[i.id]||"";
+  });
+  summary();report();
+}
+function summary(){
+  var ok=0,warn=0,bad=0,critBad=0,critOpen=0;
+  all.forEach(function(i){var v=S.checks[i.id];
+    if(v==="ok")ok++;else if(v==="warn")warn++;else if(v==="bad"){bad++;if(i.c)critBad++}
+    if(i.c&&!v)critOpen++});
+  var done=ok+warn+bad,tot=all.length;
+  document.getElementById("counts").textContent=done+"/"+tot+" checked · "+ok+" ✓ "+warn+" ! "+bad+" ✕";
+  document.getElementById("prog").style.width=Math.round(done/tot*100)+"%";
+  var v=document.getElementById("verdict"),cls="verdict",txt;
+  if(critBad){cls+=" stop";txt="Do not buy: "+critBad+" stop item"+(critBad>1?"s":"")+" failed"}
+  else if(done===0){txt="Not started"}
+  else if(bad>0||warn>3){cls+=" mid";txt="Negotiate or recheck"}
+  else if(critOpen>0){txt=critOpen+" stop check"+(critOpen>1?"s":"")+" still open"}
+  else if(done<tot){cls+=" good";txt="Looking fine so far"}
+  else{cls+=" good";txt="Safe to buy"}
+  v.className=cls;v.textContent=txt;
+}
+function report(){
+  var L=["Used iPhone inspection","",];
+  var bo=document.getElementById("b-out");
+  if(S.batt&&S.batt.lines)L.push("Battery: "+S.batt.lines.join(" | "),"");
+  var any=false;
+  ["bad","warn"].forEach(function(k){
+    all.forEach(function(i){if(S.checks[i.id]===k){
+      if(!any){any=true}
+      L.push((k==="bad"?"[PROBLEM] ":"[DOUBTFUL] ")+i.t+(S.notes[i.id]?" — "+S.notes[i.id]:""))}})});
+  if(!any)L.push("No problems or doubts recorded.");
+  var ok=all.filter(function(i){return S.checks[i.id]==="ok"}).length;
+  L.push("","Passed: "+ok+" of "+all.length+" checks.");
+  document.getElementById("rep").textContent=L.join("\n");
+}
+
+/* battery logic */
+function num(id){var v=document.getElementById(id).value;return v===""?null:Number(v)}
+document.getElementById("b-go").addEventListener("click",function(){
+  var claim=num("b-claim"),cyc=num("b-cyc"),des=num("b-des"),full=num("b-full");
+  var lim=Number(document.getElementById("b-gen").value),parts=document.getElementById("b-parts").value;
+  var out=document.getElementById("b-out"),F=[],lines=[];
+  function add(k,m){F.push([k,m]);lines.push(m)}
+  var real=null;
+  if(des&&full){real=Math.round(full/des*1000)/10;
+    add(Math.abs(real-claim)>3?"bad":"ok","Measured health from the Mac numbers: "+real+"% ("+full+" ÷ "+des+" mAh). Claimed: "+claim+"%."+(Math.abs(real-claim)>3?" These do not match.":""))}
+  var h=real!==null?real:claim;
+  if(cyc!==null){
+    var exp=Math.round(100-20*cyc/lim);if(exp<0)exp=0;
+    if(cyc>lim*0.1&&h>=98){add("bad",cyc+" cycles with "+h+"% health does not happen on a battery that is really that old. A genuine battery at this count reads about "+exp+"%. The counter was not reset (non-genuine battery) or the figure is unreliable.")}
+    else if(cyc<=30&&h>=95){add("ok",cyc+" cycles and "+h+"% is what a fresh battery looks like. Consistent with a recent replacement.")}
+    else if(h<exp-8){add("warn","Health "+h+"% is lower than the "+exp+"% expected for "+cyc+" cycles. The battery is wearing faster than normal.")}
+    else{add("ok",cyc+" cycles with "+h+"% health is in the expected range (about "+exp+"%).")}
+  }else add("warn","Enter the cycle count to test the claim.");
+  if(parts==="genuine")add("ok","Parts history lists a genuine Apple battery.");
+  else if(parts==="unknown")add("bad","Parts history shows an unknown part: the battery was not fitted by Apple or an authorised provider. Health may not be real.");
+  else if(parts==="none")add("warn","No battery entry in the parts history: the battery looks original, which conflicts with a replacement claim.");
+  out.textContent="";
+  F.forEach(function(f){var d=document.createElement("div");d.className="finding "+f[0];d.textContent=f[1];out.appendChild(d)});
+  var worst=F.some(function(f){return f[0]==="bad"})?"bad":F.some(function(f){return f[0]==="warn"})?"warn":"ok";
+  S.batt={lines:lines,worst:worst,inputs:{claim:claim,cyc:cyc,des:des,full:full,lim:lim,parts:parts}};
+  if(!S.checks.bcalc||S.checks.bcalc!==worst){S.checks.bcalc=worst}
+  save();paint();
+});
+if(S.batt&&S.batt.inputs){var I=S.batt.inputs;
+  [["b-claim",I.claim],["b-cyc",I.cyc],["b-des",I.des],["b-full",I.full]].forEach(function(p){if(p[1]!==null&&p[1]!==undefined)document.getElementById(p[0]).value=p[1]});
+  document.getElementById("b-gen").value=String(I.lim);document.getElementById("b-parts").value=I.parts||"";
+  var o=document.getElementById("b-out");S.batt.lines.forEach(function(m){var d=document.createElement("div");d.className="finding";d.textContent=m;o.appendChild(d)});
+}
+
+/* copy buttons */
+function copyText(text,btn){
+  var done=function(){var t=btn.textContent;btn.textContent="Copied";setTimeout(function(){btn.textContent=t},1200)};
+  var fallback=function(){var r=document.createRange();var el=document.createElement("pre");el.textContent=text;
+    el.style.cssText="position:fixed;left:-9999px";document.body.appendChild(el);r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);
+    try{document.execCommand("copy");done()}catch(e){btn.textContent="Select and copy manually"}document.body.removeChild(el)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback)}else fallback();
+}
+document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){copyText(document.getElementById(b.dataset.copy).textContent,b)})});
+document.getElementById("rep-copy").addEventListener("click",function(e){copyText(document.getElementById("rep").textContent,e.currentTarget)});
+var armed=false,rm=document.getElementById("reset-msg");
+document.getElementById("reset").addEventListener("click",function(){
+  if(!armed){armed=true;rm.hidden=false;setTimeout(function(){armed=false;rm.hidden=true},4000);return}
+  S={checks:{},notes:{},batt:null};save();location.reload();
+});
+
+/* screen colour test */
+var COLORS=["#000000","#ffffff","#ff0000","#00ff00","#0000ff","#808080"],NAMES=["Black","White","Red","Green","Blue","Grey"],ci=0;
+var cov=document.getElementById("colorov"),chint=document.getElementById("colorhint");
+function showColor(){cov.style.background=COLORS[ci];chint.textContent=NAMES[ci]+" ("+(ci+1)+"/"+COLORS.length+"). Tap for next. Look for spots and tint."}
+document.getElementById("t-color").addEventListener("click",function(){ci=0;cov.hidden=false;showColor()});
+cov.addEventListener("click",function(e){if(e.target.id==="colorx"){cov.hidden=true;return}
+  ci++;if(ci>=COLORS.length){cov.hidden=true;return}showColor()});
+
+/* touch grid */
+var tov=document.getElementById("touchov"),grid=document.getElementById("tgrid"),thint=document.getElementById("touchhint"),hits=0,N=72;
+for(var k=0;k<N;k++)grid.appendChild(document.createElement("div"));
+function tmsg(){thint.textContent=hits===N?"Every zone responded. Close to continue.":"Drag a finger over every square: "+hits+"/"+N}
+function mark(x,y){var el=document.elementFromPoint(x,y);if(el&&el.parentNode===grid&&!el.classList.contains("hit")){el.classList.add("hit");hits++;tmsg()}}
+document.getElementById("t-touch").addEventListener("click",function(){hits=0;grid.childNodes.forEach(function(c){c.classList.remove("hit")});tov.hidden=false;tmsg()});
+document.getElementById("touchx").addEventListener("click",function(){tov.hidden=true});
+grid.addEventListener("pointerdown",function(e){mark(e.clientX,e.clientY)});
+grid.addEventListener("pointermove",function(e){mark(e.clientX,e.clientY)});
+
+/* speaker */
+var ac=null,nodes=[];
+function ctx(){if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C()}if(ac.state==="suspended")ac.resume();return ac}
+function stopAudio(){nodes.forEach(function(n){try{n.stop()}catch(e){}});nodes=[]}
+function tone(f0,f1,pan,dur){var a=ctx();if(!a)return;stopAudio();
+  var o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.setValueAtTime(f0,a.currentTime);
+  if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,a.currentTime+dur);
+  g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.5,a.currentTime+0.05);g.gain.setValueAtTime(0.5,a.currentTime+dur-0.1);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+dur);
+  var last=o;if(a.createStereoPanner){var p=a.createStereoPanner();p.pan.value=pan;o.connect(p);last=p}else o.connect(g);
+  if(last!==o)last.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur);nodes.push(o)}
+document.getElementById("a-l").addEventListener("click",function(){tone(440,440,-1,2)});
+document.getElementById("a-r").addEventListener("click",function(){tone(440,440,1,2)});
+document.getElementById("a-s").addEventListener("click",function(){tone(100,8000,0,5)});
+document.getElementById("a-x").addEventListener("click",stopAudio);
+
+paint();
+})();
+</script>
